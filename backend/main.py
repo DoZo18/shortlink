@@ -1,6 +1,8 @@
 import os 
+import secrets
 import psycopg
 from fastapi import FastAPI
+from pydantic import BaseModel,HttpUrl
 app = FastAPI()
 
 def connect():
@@ -30,3 +32,16 @@ create_tables()
 @app.get("/api/health")
 def health_check():
     return {"status": "ok"}
+
+class LinkIn(BaseModel):
+    url: HttpUrl
+
+@app.post("/api/links")
+def create_link(link: LinkIn):
+    code = secrets.token_urlsafe(6)
+    with connect() as conn:
+        conn.execute(
+            "INSERT INTO links (code, url) VALUES (%s, %s)",
+            (code, str(link.url))
+        )
+    return {"code": code, "url": str(link.url)}
