@@ -1,8 +1,10 @@
 import os 
 import secrets
 import psycopg
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel,HttpUrl
+
 app = FastAPI()
 
 def connect():
@@ -45,3 +47,14 @@ def create_link(link: LinkIn):
             (code, str(link.url))
         )
     return {"code": code, "url": str(link.url)}
+
+@app.get("/r/{code}")
+def go_to_link(code: str):
+    with connect() as conn:
+        result = conn.execute(
+            "SELECT url FROM links WHERE code = %s",
+            (code,)
+        ).fetchone()
+        if result is None:
+            raise HTTPException(status_code=404, detail="Link not found")
+        return RedirectResponse(result[0])
